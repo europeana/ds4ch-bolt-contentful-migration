@@ -1,7 +1,7 @@
 import axios from "axios";
 
-import { contentfulManagement, contentfulPreviewClient } from "./config.js";
-import { LangMap, pad, hashedSysId } from "./utils.js";
+import { contentfulManagement, contentfulPreviewClient } from "../../config.js";
+import { LangMap, pad, hashedSysId } from "../index.js";
 
 const fileUrl = (fileName) => {
   return `https://pro.europeana.eu/files/${fileName.replaceAll(" ", "%20")}`;

@@ -1,5 +1,5 @@
 import { mysqlClient, contentfulManagement } from "../config.js";
-import { pad } from "../utils.js";
+import { pad } from "../utils/index.js";
 import { PersonEntry } from "../models/PersonEntry.js";
 
 export const createOne = async (id) => {

@@ -1,5 +1,5 @@
 import { Entry } from "./Entry.js";
-import { rightsFromAbbreviation, rightsFromTitle } from "../utils.js";
+import { rightsFromAbbreviation, rightsFromTitle } from "../utils/index.js";
 
 export class ImageWithAttributionEntry extends Entry {
   static get contentTypeId() {

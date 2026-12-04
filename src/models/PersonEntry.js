@@ -1,5 +1,5 @@
 import { Entry } from "./Entry.js";
-import { hashedSysId } from "../utils.js";
+import { hashedSysId } from "../utils/index.js";
 
 export class PersonEntry extends Entry {
   static get contentTypeId() {

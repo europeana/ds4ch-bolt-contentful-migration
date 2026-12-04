@@ -1,6 +1,6 @@
 import crypto from "crypto";
 
-import { defaultLocale } from "./config.js";
+import { defaultLocale } from "../config.js";
 
 export const pad = {
   depth: 0,

@@ -4,7 +4,7 @@ import {
   maxLengthShort,
   maxLengthLong,
 } from "../config.js";
-import { pad, LangMap } from "../utils.js";
+import { pad, LangMap } from "../utils/index.js";
 
 export class Entry {
   static TRANSLATE = true;
