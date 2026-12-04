@@ -8,6 +8,7 @@ import {
 } from "../config.js";
 import { pad } from "../utils.js";
 import { BlogPostingEntry } from "../models/BlogPostingEntry.js";
+import { DocumentLinkSectionEntry } from "../models/DocumentLinkSectionEntry.js";
 import { CategoryEntry } from "../models/CategoryEntry.js";
 import { RichTextEntry } from "../models/RichTextEntry.js";
 import { EmbedEntry } from "../models/EmbedEntry.js";
@@ -20,7 +21,7 @@ const categoryEntries = {};
 const personEntries = {};
 
 export const createOne = async (id) => {
-  const post = await fetchOneContentEntry(id, "posts");
+  const post = await fetchOneContentEntry(id);
 
   const entry = new BlogPostingEntry();
 
@@ -178,6 +179,15 @@ export const cli = async (args) => {
   await mysqlClient.connection.end();
 };
 
+const fieldFilename = (field) => field?.filename || field?.file;
+const fieldHasImageFile = (field) => !!fieldFilename(field?.image);
+const fieldHasSingleFile = (field) => !!fieldFilename(field?.singlefile);
+const fieldProFilesListPath = (field) =>
+  field?.startsWith("Europeana_Professional/") &&
+  `https://pro.europeana.eu/files/${field}`;
+const fieldHasProFilesListPath = (field) =>
+  !!fieldProFilesListPath(field.fileslistpath?.[0]);
+
 const createOtherFields = async (fields, postTitle) => {
   pad.log("- create fields");
   pad.increase();
@@ -186,12 +196,17 @@ const createOtherFields = async (fields, postTitle) => {
   let associatedMedia = [];
 
   for (const field of fields || []) {
-    if (field.body || field.selected_resources || field.image) {
+    if (
+      field.body ||
+      field.selected_resources ||
+      fieldHasImageFile(field) ||
+      fieldHasProFilesListPath(field)
+    ) {
       const sysId = await createHasPart(field, postTitle);
       if (sysId) {
         hasPart = hasPart.concat(sysId);
       }
-    } else if (field.singlefile) {
+    } else if (fieldHasSingleFile(field)) {
       const sysId = await createAssociatedMedia(field);
       if (sysId) {
         associatedMedia = associatedMedia.concat(sysId);
@@ -218,28 +233,36 @@ const createHasPart = async (field, postTitle) => {
   const publish =
     !Array.isArray(field.enabled) || field.enabled[0] === "enabled";
 
-  if (field.body) {
-    let entry;
-    const bodyPart = field.body[0];
+  if (fieldHasProFilesListPath(field)) {
+    const entry = new DocumentLinkSectionEntry();
+    entry.identifier = field.title[0];
+    entry.headline = field.title[0];
+    entry.link = fieldProFilesListPath(field.fileslistpath[0]);
 
-    if (/<(iframe|script)[ >]/.test(bodyPart)) {
+    await (publish ? entry.createAndPublish() : entry.create());
+
+    hasPartSysIds.push(entry.sys.id);
+  } else if (field.body) {
+    let entry;
+    const body = field.body[0];
+
+    if (/<(iframe|script)[ >]/.test(body)) {
       entry = new EmbedEntry();
       entry.name = `Embed for ${postTitle}`;
-      entry.embed = bodyPart;
-    } else if (bodyPart.includes("<lite-youtube ")) {
-      const videoid = bodyPart.match(/videoid="([^"]+)"/)[1];
+      entry.embed = body;
+    } else if (body.includes("<lite-youtube ")) {
+      const videoid = body.match(/videoid="([^"]+)"/)[1];
       entry = new EmbedEntry();
       entry.name = `YouTube embed for ${postTitle}`;
       entry.embed = `<iframe src="https://www.youtube.com/embed/${videoid}" title="YouTube"></iframe>`;
-    } else if (bodyPart.includes("<lite-vimeo ")) {
-      const videoid = bodyPart.match(/videoid="([^"]+)"/)[1];
+    } else if (body.includes("<lite-vimeo ")) {
+      const videoid = body.match(/videoid="([^"]+)"/)[1];
       entry = new EmbedEntry();
       entry.name = `Vimeo embed for ${postTitle}`;
       entry.embed = `<iframe src="https://player.vimeo.com/video/${videoid}" title="Vimeo"></iframe>`;
     } else {
       entry = new RichTextEntry();
-      // const text = await linkAttributesToContentful(part.content);
-      entry.text = bodyPart;
+      entry.text = body;
     }
 
     await (publish ? entry.createAndPublish() : entry.create());
@@ -298,7 +321,7 @@ const createAssociatedMedia = async (field) => {
   //   !Array.isArray(field.enabled) || field.enabled[0] === "enabled";
 
   if (field.singlefile) {
-    const filename = field.singlefile.filename || field.singlefile.file;
+    const filename = fieldFilename(field.singlefile);
     const asset = await loadOrCreateAssetForImage(
       filename,
       field.singlefile.title,
@@ -318,7 +341,7 @@ const createImageWithAttribution = async (
   attribution = {},
   publish = true,
 ) => {
-  const filename = image?.filename || image?.file;
+  const filename = fieldFilename(image);
   if (!filename) {
     pad.log("- no image file");
     return null;
@@ -417,7 +440,7 @@ export const fetchPostIds = async () => {
   return result[0].map((row) => row.id);
 };
 
-const fetchOneContentEntry = async (id, contentType) => {
+const fetchOneContentEntry = async (id) => {
   const result = await mysqlClient.connection.execute(
     `
     select
@@ -474,11 +497,10 @@ const fetchOneContentEntry = async (id, contentType) => {
       bolt_content c
 
     where
-      c.content_type=?
-      and c.published_at is not null
+      c.published_at is not null
       and c.id=?
   `,
-    [contentType, id],
+    [id],
   );
 
   return result[0][0];
