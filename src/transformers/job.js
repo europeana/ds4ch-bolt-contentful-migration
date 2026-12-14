@@ -62,10 +62,12 @@ export const transformBoltJobToJobPostingEntry = async (job) => {
     true,
   );
 
-  const bodyEntry = new RichTextEntry();
-  bodyEntry.text = coreField.body?.[0];
-  await bodyEntry.createAndPublish();
-  entry.hasPart = [bodyEntry.sys.id];
+  if (coreField.body?.[0]) {
+    const bodyEntry = new RichTextEntry();
+    bodyEntry.text = coreField.body?.[0];
+    await bodyEntry.createAndPublish();
+    entry.hasPart = [bodyEntry.sys.id];
+  }
 
   return entry;
 };
