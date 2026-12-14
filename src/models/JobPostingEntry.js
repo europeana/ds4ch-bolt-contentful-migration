@@ -22,6 +22,7 @@ export class JobPostingEntry extends Entry {
       baseSalary: this.textField(this.baseSalary, { max: 50 }),
       datePosted: this.dateField(this.datePosted),
       validThrough: this.dateField(this.validThrough),
+      jobLocation: this.shortTextField(this.jobLocation),
     };
   }
 }

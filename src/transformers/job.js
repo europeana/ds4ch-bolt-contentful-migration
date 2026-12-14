@@ -63,8 +63,16 @@ export const transformBoltJobToJobPostingEntry = async (job) => {
   );
 
   if (coreField.body?.[0]) {
+    const bodyDoc = cheerio.load(job.fields[0].data.body?.[0] || "");
+    const locationNode = bodyDoc("p:contains(Location)");
+    const locationMatch = locationNode
+      .text()
+      .match(/location((:|\s+-)\s+)(.*)/i);
+    entry.jobLocation = locationMatch?.[3];
+    locationNode.remove();
+
     const bodyEntry = new RichTextEntry();
-    bodyEntry.text = coreField.body?.[0];
+    bodyEntry.text = bodyDoc.html();
     await bodyEntry.createAndPublish();
     entry.hasPart = [bodyEntry.sys.id];
   }
