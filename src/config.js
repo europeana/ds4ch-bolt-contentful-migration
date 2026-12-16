@@ -102,6 +102,7 @@ export const tags = [
   { identifier: "europeana-2020", name: "Europeana 2020" },
   { identifier: "api", name: "API" },
   { identifier: "reuse", name: "reuse" },
+  { identifier: "task-force", name: "Task Force" },
   { identifier: "latvia", name: "Latvia" },
   { identifier: "denmark", name: "Denmark" },
   { identifier: "norway", name: "Norway" },
