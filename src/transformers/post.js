@@ -38,6 +38,10 @@ export const transformBoltPostToBlogPostingEntry = async (post) => {
   entry.name = coreField.title?.[0] || post.title;
   entry.identifier = coreField.slug?.[0];
   entry.datePublished = post.published_at;
+  // uncomment to automate population; otherwise to be done manually post-migration
+  // entry.dateModified = post.modified_at
+  entry.startDate = coreField.start_event?.[0];
+  entry.endDate = coreField.end_event?.[0];
   entry.site = "dataspace-culturalheritage.eu";
   entry.author = await linkToAuthors(coreField.authors);
   entry.categories = await linkToCategories(post.taxonomy);

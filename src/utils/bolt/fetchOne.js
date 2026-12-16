@@ -7,6 +7,7 @@ export const fetchOneBoltContentEntry = async (id) => {
       c.id content_id,
       c.title,
       c.published_at,
+      c.modified_at,
       (
         select JSON_ARRAYAGG(fields) from
         (
